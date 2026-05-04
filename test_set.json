@@ -1,3 +1,62 @@
 [
-  {"question": "hihi cả nhà tự tạo testset bằng cơm nhé", "ground_truth": "Không kịp tạo luôn"},
+  {
+    "question": "Nhân viên được nghỉ phép năm bao nhiêu ngày?",
+    "ground_truth": "Nhân viên chính thức được nghỉ phép năm 12 ngày làm việc mỗi năm."
+  },
+  {
+    "question": "Làm thế nào để được tăng thêm ngày nghỉ phép năm?",
+    "ground_truth": "Số ngày nghỉ phép tăng thêm 1 ngày cho mỗi 5 năm thâm niên công tác tại công ty."
+  },
+  {
+    "question": "Cần đăng ký nghỉ phép trước bao lâu?",
+    "ground_truth": "Nhân viên cần đăng ký nghỉ phép trước ít nhất 3 ngày làm việc thông qua hệ thống HR."
+  },
+  {
+    "question": "Quy định về nghỉ ốm như thế nào?",
+    "ground_truth": "Nhân viên nghỉ ốm cần thông báo cho quản lý trực tiếp ngay trong ngày nghỉ. Nếu nghỉ từ 3 ngày trở lên, cần cung cấp giấy xác nhận của cơ sở y tế hợp lệ."
+  },
+  {
+    "question": "Thời gian nghỉ phép không lương tối đa là bao lâu?",
+    "ground_truth": "Thời gian nghỉ tối đa là 30 ngày mỗi năm và phải được Giám đốc bộ phận phê duyệt."
+  },
+  {
+    "question": "Mật khẩu máy tính cần thay đổi định kỳ bao lâu một lần?",
+    "ground_truth": "Mật khẩu máy tính và các tài khoản hệ thống phải được thay đổi định kỳ mỗi 90 ngày."
+  },
+  {
+    "question": "Yêu cầu về độ dài và độ phức tạp của mật khẩu là gì?",
+    "ground_truth": "Mật khẩu phải có độ dài tối thiểu 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt."
+  },
+  {
+    "question": "Làm việc từ xa có bắt buộc dùng VPN không?",
+    "ground_truth": "Nhân viên làm việc từ xa bắt buộc phải sử dụng VPN của công ty để truy cập các tài nguyên nội bộ."
+  },
+  {
+    "question": "Văn bản pháp luật nào quy định về bảo vệ dữ liệu cá nhân?",
+    "ground_truth": "Nghị định số 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân."
+  },
+  {
+    "question": "Có được chia sẻ tài khoản VPN cho người khác không?",
+    "ground_truth": "Không chia sẻ tài khoản VPN cho bất kỳ ai khác."
+  },
+  {
+    "question": "Nhân viên đi công tác được hỗ trợ những chi phí gì?",
+    "ground_truth": "Nhân viên đi công tác được hỗ trợ chi phí đi lại, lưu trú và ăn uống theo định mức quy định."
+  },
+  {
+    "question": "Cần giữ lại giấy tờ gì để làm thủ tục thanh toán công tác phí?",
+    "ground_truth": "Cần giữ lại toàn bộ hóa đơn giá trị gia tăng (VAT) để làm thủ tục thanh toán."
+  },
+  {
+    "question": "Thời hạn nộp hồ sơ thanh toán chi phí là bao lâu?",
+    "ground_truth": "Hồ sơ thanh toán chi phí phải được gửi về bộ phận Kế toán trong vòng 7 ngày làm việc kể từ ngày phát sinh chi phí hoặc ngày kết thúc đợt công tác."
+  },
+  {
+    "question": "Khoản chi bao nhiêu tiền thì cần Tổng Giám đốc duyệt trước?",
+    "ground_truth": "Tất cả các khoản chi trên 5.000.000 VNĐ cần có sự phê duyệt trước của Tổng Giám đốc."
+  },
+  {
+    "question": "Công ty thanh toán tiền vào ngày nào trong tuần?",
+    "ground_truth": "Thanh toán sẽ được thực hiện qua hình thức chuyển khoản vào thứ 6 hàng tuần."
+  }
 ]

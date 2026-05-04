@@ -56,10 +56,15 @@ def run_tests() -> tuple[int, int]:
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pytest", "tests/", "-v", "--tb=no", "-q"],
-            capture_output=True, text=True, timeout=120,
+            capture_output=True, text=True, timeout=600,
         )
         lines = result.stdout.strip().split("\n")
-        summary = lines[-1] if lines else ""
+        summary = ""
+        for line in lines[::-1]:
+            if "passed" in line or "failed" in line:
+                summary = line
+                break
+        
         # Parse "X passed, Y failed" or "X passed"
         passed = total = 0
         for part in summary.split(","):

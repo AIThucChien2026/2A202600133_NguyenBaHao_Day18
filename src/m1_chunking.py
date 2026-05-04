@@ -72,32 +72,47 @@ def chunk_semantic(text: str, threshold: float = SEMANTIC_THRESHOLD,
         List of Chunk objects grouped by semantic similarity.
     """
     metadata = metadata or {}
-    # TODO: Implement semantic chunking
-    # 1. Split text into sentences:
-    #    sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n\n', text) if s.strip()]
-    #
-    # 2. Encode sentences:
-    #    from sentence_transformers import SentenceTransformer
-    #    model = SentenceTransformer("all-MiniLM-L6-v2")  # fast
-    #    embeddings = model.encode(sentences)
-    #
-    # 3. Compare consecutive sentences:
-    #    from numpy import dot
-    #    from numpy.linalg import norm
-    #    def cosine_sim(a, b): return dot(a, b) / (norm(a) * norm(b))
-    #
-    # 4. Group sentences:
-    #    current_group = [sentences[0]]
-    #    for i in range(1, len(sentences)):
-    #        sim = cosine_sim(embeddings[i-1], embeddings[i])
-    #        if sim < threshold:
-    #            chunks.append(Chunk(text=" ".join(current_group), metadata=...))
-    #            current_group = []
-    #        current_group.append(sentences[i])
-    #    # Don't forget last group
-    #
-    # 5. Return chunks with metadata: {"chunk_index": i, "strategy": "semantic"}
-    return []
+    # Split text into sentences
+    sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n\n', text) if s.strip()]
+    if not sentences:
+        return []
+
+    # Encode sentences
+    from sentence_transformers import SentenceTransformer
+    import numpy as np
+    
+    # Using a fast, small model for semantic chunking, load only once
+    global _semantic_model
+    if '_semantic_model' not in globals():
+        _semantic_model = SentenceTransformer("all-MiniLM-L6-v2")
+    model = _semantic_model
+    embeddings = model.encode(sentences)
+
+    def cosine_sim(a, b):
+        return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
+
+    chunks = []
+    current_group = [sentences[0]]
+    
+    for i in range(1, len(sentences)):
+        sim = cosine_sim(embeddings[i-1], embeddings[i])
+        if sim < threshold:
+            # Create a chunk from the current group
+            chunks.append(Chunk(
+                text=" ".join(current_group),
+                metadata={**metadata, "chunk_index": len(chunks), "strategy": "semantic"}
+            ))
+            current_group = []
+        current_group.append(sentences[i])
+    
+    # Don't forget last group
+    if current_group:
+        chunks.append(Chunk(
+            text=" ".join(current_group),
+            metadata={**metadata, "chunk_index": len(chunks), "strategy": "semantic"}
+        ))
+
+    return chunks
 
 
 # ─── Strategy 2: Hierarchical Chunking ──────────────────
@@ -120,23 +135,44 @@ def chunk_hierarchical(text: str, parent_size: int = HIERARCHICAL_PARENT_SIZE,
         (parents, children) — mỗi child có parent_id link đến parent.
     """
     metadata = metadata or {}
-    # TODO: Implement hierarchical chunking
-    # 1. Split text into parents:
-    #    paragraphs = text.split("\n\n")
-    #    Gom paragraphs cho đến khi đạt parent_size → 1 parent chunk
-    #    pid = f"parent_{p_index}"
-    #    parent = Chunk(text=parent_text, metadata={**metadata, "chunk_type": "parent", "parent_id": pid})
-    #
-    # 2. Split each parent into children:
-    #    Slide window child_size trên parent text
-    #    child = Chunk(text=child_text, metadata={**metadata, "chunk_type": "child"}, parent_id=pid)
-    #
-    # 3. Return (parents_list, children_list)
-    #
-    # Production pattern:
-    #   - Index CHILDREN vào vector DB (nhỏ → embedding chính xác)
-    #   - Khi retrieve child → lookup parent_id → trả parent cho LLM (đủ context)
-    return [], []
+    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
+    
+    parents = []
+    children = []
+    
+    current_parent_text = ""
+    p_index = 0
+    
+    for para in paragraphs:
+        if len(current_parent_text) + len(para) > parent_size and current_parent_text:
+            # Finalize parent
+            pid = f"parent_{p_index}"
+            parent_chunk = Chunk(text=current_parent_text.strip(), metadata={**metadata, "chunk_type": "parent", "parent_id": pid})
+            parents.append(parent_chunk)
+            
+            # Split into children
+            parent_text = parent_chunk.text
+            for i in range(0, len(parent_text), child_size):
+                child_text = parent_text[i:i + child_size].strip()
+                if child_text:
+                    children.append(Chunk(text=child_text, metadata={**metadata, "chunk_type": "child"}, parent_id=pid))
+            
+            current_parent_text = ""
+            p_index += 1
+            
+        current_parent_text += para + "\n\n"
+        
+    if current_parent_text.strip():
+        pid = f"parent_{p_index}"
+        parent_chunk = Chunk(text=current_parent_text.strip(), metadata={**metadata, "chunk_type": "parent", "parent_id": pid})
+        parents.append(parent_chunk)
+        parent_text = parent_chunk.text
+        for i in range(0, len(parent_text), child_size):
+            child_text = parent_text[i:i + child_size].strip()
+            if child_text:
+                children.append(Chunk(text=child_text, metadata={**metadata, "chunk_type": "child"}, parent_id=pid))
+
+    return parents, children
 
 
 # ─── Strategy 3: Structure-Aware Chunking ────────────────
@@ -155,32 +191,33 @@ def chunk_structure_aware(text: str, metadata: dict | None = None) -> list[Chunk
         List of Chunk objects, mỗi chunk = 1 section (header + content).
     """
     metadata = metadata or {}
-    # TODO: Implement structure-aware chunking
-    # 1. Split by markdown headers:
-    #    sections = re.split(r'(^#{1,3}\s+.+$)', text, flags=re.MULTILINE)
-    #
-    # 2. Pair headers with their content:
-    #    chunks = []
-    #    current_header = ""
-    #    current_content = ""
-    #    for part in sections:
-    #        if re.match(r'^#{1,3}\s+', part):
-    #            if current_content.strip():
-    #                chunks.append(Chunk(
-    #                    text=f"{current_header}\n{current_content}".strip(),
-    #                    metadata={**metadata, "section": current_header, "strategy": "structure"}
-    #                ))
-    #            current_header = part.strip()
-    #            current_content = ""
-    #        else:
-    #            current_content += part
-    #    # Don't forget last section
-    #
-    # 3. Return chunks — mỗi chunk = 1 section hoàn chỉnh
-    #
-    # Ưu điểm: giữ nguyên tables, lists, code blocks
-    # Dùng khi: corpus có structured documents (docs, API refs, manuals)
-    return []
+    # Split by markdown headers
+    sections = re.split(r'(^#{1,3}\s+.+$)', text, flags=re.MULTILINE)
+    
+    chunks = []
+    current_header = ""
+    current_content = ""
+    
+    for part in sections:
+        if re.match(r'^#{1,3}\s+', part):
+            if current_content.strip():
+                chunks.append(Chunk(
+                    text=f"{current_header}\n{current_content}".strip(),
+                    metadata={**metadata, "section": current_header, "strategy": "structure"}
+                ))
+            current_header = part.strip()
+            current_content = ""
+        else:
+            current_content += part
+            
+    # Don't forget last section
+    if current_header or current_content.strip():
+        chunks.append(Chunk(
+            text=f"{current_header}\n{current_content}".strip(),
+            metadata={**metadata, "section": current_header, "strategy": "structure"}
+        ))
+        
+    return chunks
 
 
 # ─── A/B Test: Compare All Strategies ────────────────────
@@ -193,17 +230,65 @@ def compare_strategies(documents: list[dict]) -> dict:
     Returns:
         {"basic": {...}, "semantic": {...}, "hierarchical": {...}, "structure": {...}}
     """
-    # TODO: Implement comparison
-    # 1. For each doc, run: chunk_basic, chunk_semantic, chunk_hierarchical, chunk_structure_aware
-    # 2. Collect stats: num_chunks, avg_length, min_length, max_length
-    # 3. Print comparison table:
-    #    Strategy      | Chunks | Avg Len | Min | Max
-    #    basic         |   12   |   420   | 100 | 500
-    #    semantic      |    8   |   580   | 200 | 900
-    #    hierarchical  | 5p/15c |   256   | 100 | 2048
-    #    structure     |   10   |   450   | 150 | 800
-    # 4. Return results dict
-    return {}
+    results = {}
+    
+    def get_stats(chunks):
+        if not chunks:
+            return {"count": 0, "avg": 0, "min": 0, "max": 0}
+        lengths = [len(c.text) for c in chunks]
+        return {
+            "count": len(chunks),
+            "avg": sum(lengths) / len(lengths),
+            "min": min(lengths),
+            "max": max(lengths)
+        }
+
+    all_texts = "\n\n".join([d["text"] for d in documents])
+    
+    # 1. Basic
+    basic_chunks = []
+    for d in documents:
+        basic_chunks.extend(chunk_basic(d["text"]))
+    results["basic"] = get_stats(basic_chunks)
+    
+    # 2. Semantic
+    semantic_chunks = []
+    for d in documents:
+        semantic_chunks.extend(chunk_semantic(d["text"]))
+    results["semantic"] = get_stats(semantic_chunks)
+    
+    # 3. Hierarchical
+    p_chunks, c_chunks = [], []
+    for d in documents:
+        ps, cs = chunk_hierarchical(d["text"])
+        p_chunks.extend(ps)
+        c_chunks.extend(cs)
+    results["hierarchical"] = {
+        "parents": get_stats(p_chunks),
+        "children": get_stats(c_chunks)
+    }
+    
+    # 4. Structure
+    structure_chunks = []
+    for d in documents:
+        structure_chunks.extend(chunk_structure_aware(d["text"]))
+    results["structure"] = get_stats(structure_chunks)
+    
+    # Print comparison table
+    print("\n" + "="*70)
+    print(f"{'Strategy':<20} | {'Count':<8} | {'Avg Len':<8} | {'Min':<6} | {'Max':<6}")
+    print("-"*70)
+    for name, stats in results.items():
+        if name == "hierarchical":
+            p = stats["parents"]
+            c = stats["children"]
+            print(f"{'hier-parent':<20} | {p['count']:<8} | {p['avg']:<8.1f} | {p['min']:<6} | {p['max']:<6}")
+            print(f"{'hier-child':<20} | {c['count']:<8} | {c['avg']:<8.1f} | {c['min']:<6} | {c['max']:<6}")
+        else:
+            print(f"{name:<20} | {stats['count']:<8} | {stats['avg']:<8.1f} | {stats['min']:<6} | {stats['max']:<6}")
+    print("="*70)
+
+    return results
 
 
 if __name__ == "__main__":

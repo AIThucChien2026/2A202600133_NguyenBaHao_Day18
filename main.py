@@ -12,6 +12,12 @@ import os
 import time
 
 
+def _move_report(filename):
+    """Move report file to reports/ if it exists in root."""
+    if os.path.exists(filename) and not os.path.exists(f"reports/{filename}"):
+        os.rename(filename, f"reports/{filename}")
+
+
 def main():
     print("=" * 60)
     print("LAB 18: PRODUCTION RAG PIPELINE")
@@ -20,23 +26,30 @@ def main():
 
     os.makedirs("reports", exist_ok=True)
 
-    # Step 1: Basic Baseline
-    print("\n📌 STEP 1: Running Basic RAG Baseline...")
-    print("-" * 40)
-    from naive_baseline import main as run_baseline
-    run_baseline()
+    # Step 1: Basic Baseline (skip if already done)
+    baseline_path = "reports/naive_baseline_report.json"
+    if os.path.exists(baseline_path) or os.path.exists("naive_baseline_report.json"):
+        _move_report("naive_baseline_report.json")
+        print("\n✅ STEP 1: Baseline report already exists — SKIPPED")
+    else:
+        print("\n📌 STEP 1: Running Basic RAG Baseline...")
+        print("-" * 40)
+        from naive_baseline import main as run_baseline
+        run_baseline()
+        _move_report("naive_baseline_report.json")
 
-    # Step 2: Production Pipeline
-    print("\n📌 STEP 2: Running Production Pipeline...")
-    print("-" * 40)
-    from src.pipeline import build_pipeline, evaluate_pipeline
-    search, reranker = build_pipeline()
-    prod_results = evaluate_pipeline(search, reranker)
-
-    # Move reports to reports/
-    for f in ["ragas_report.json", "naive_baseline_report.json"]:
-        if os.path.exists(f):
-            os.rename(f, f"reports/{f}")
+    # Step 2: Production Pipeline (skip if already done)
+    prod_path = "reports/ragas_report.json"
+    if os.path.exists(prod_path) or os.path.exists("ragas_report.json"):
+        _move_report("ragas_report.json")
+        print("\n✅ STEP 2: Production report already exists — SKIPPED")
+    else:
+        print("\n📌 STEP 2: Running Production Pipeline...")
+        print("-" * 40)
+        from src.pipeline import build_pipeline, evaluate_pipeline
+        search, reranker = build_pipeline()
+        evaluate_pipeline(search, reranker)
+        _move_report("ragas_report.json")
 
     # Step 3: Comparison
     print("\n📌 STEP 3: Comparison")
@@ -58,6 +71,8 @@ def main():
             d = p - n
             status = "✓" if p >= 0.75 else " "
             print(f"{status} {m:<23} {n:>8.4f} {p:>12.4f} {d:>+8.4f}")
+    else:
+        print("  ⚠️ Missing report files. Cannot compare.")
 
     elapsed = time.time() - start
     print(f"\n⏱️  Total time: {elapsed:.1f}s")

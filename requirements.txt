@@ -1,0 +1,16 @@
+underthesea
+rank-bm25
+sentence-transformers
+FlagEmbedding
+ragas
+qdrant-client
+openai
+cohere
+python-dotenv
+pytest
+datasets
+pandas
+numpy
+ruff
+google-generativeai
+langchain-google-genai

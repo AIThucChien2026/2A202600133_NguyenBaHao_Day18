@@ -8,6 +8,8 @@ load_dotenv()
 # --- API Keys ---
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 COHERE_API_KEY = os.getenv("COHERE_API_KEY", "")
+GEMINI_API_KEY = os.getenv("GEMINI_KEYS", "")
+MODEL_LLM = os.getenv("MODEL_LLM", "gemini-1.5-flash")
 
 # --- Qdrant ---
 QDRANT_HOST = "localhost"
