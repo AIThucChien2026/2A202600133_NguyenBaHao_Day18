@@ -69,11 +69,18 @@ def run_tests() -> tuple[int, int]:
         passed = total = 0
         for part in summary.split(","):
             part = part.strip()
-            if "passed" in part:
-                passed = int(part.split()[0])
-                total += passed
-            if "failed" in part:
-                total += int(part.split()[0])
+            words = part.split()
+            if len(words) > 0 and "passed" in part:
+                try:
+                    passed = int(words[0])
+                    total += passed
+                except ValueError:
+                    pass
+            if len(words) > 0 and "failed" in part:
+                try:
+                    total += int(words[0])
+                except ValueError:
+                    pass
         return passed, total
     except Exception as e:
         print(f"  ⚠️  pytest error: {e}")
